@@ -122,6 +122,34 @@ h1 {
   color: #f6efe4;
 }
 
+.draw-status {
+  margin: 10px auto 0;
+  max-width: 36rem;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.draw-status[data-kind="ok"] {
+  background: rgba(224, 184, 79, 0.16);
+  border: 1px solid rgba(224, 184, 79, 0.55);
+  color: #f6e2a6;
+}
+
+.draw-status[data-kind="warn"] {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #f6efe4;
+}
+
+.fields input[readonly] {
+  background: #efe7f5;
+  color: var(--purple);
+}
+
 .section-label {
   display: flex;
   justify-content: space-between;
