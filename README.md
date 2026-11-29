@@ -22,6 +22,8 @@ Personal portrait (1080×1350), personal story (1080×1920), and group landscape
 
 Values use self-hosted [Sarabun](https://fonts.google.com/specimen/Sarabun) (weights 500–800, OFL). Drawing waits for `document.fonts.ready`.
 
+Personal fields are name, date, organization (`หน่วยงาน`, default TFT if left blank), seat, and gate (default A1). The seat is assigned at random on each page load (row 1–60 + letter A–K, skipping I) and stays the same while the student edits or downloads in that session. The group frame has organization, date, and class year, and has no seat.
+
 ## Privacy
 
 The maker has no upload, no analytics, no cookies, and no third-party requests. Export is a PNG built in the browser.

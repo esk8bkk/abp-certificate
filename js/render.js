@@ -42,23 +42,62 @@ export function clampView(imgW, imgH, boxW, boxH, view) {
   };
 }
 
-export function wrapText(ctx, text, maxWidth) {
+export function graphemeClusters(text) {
+  if (typeof Intl !== "undefined" && Intl.Segmenter) {
+    return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), (part) => part.segment);
+  }
+  return Array.from(text);
+}
+
+function breakToken(ctx, token, maxWidth) {
+  if (ctx.measureText(token).width <= maxWidth + 0.5) return [token];
+  const parts = [];
+  let current = "";
+  for (const cluster of graphemeClusters(token)) {
+    const trial = current + cluster;
+    if (!current || ctx.measureText(trial).width <= maxWidth + 0.5) current = trial;
+    else {
+      parts.push(current);
+      current = cluster;
+    }
+  }
+  if (current) parts.push(current);
+  return parts.length ? parts : [token];
+}
+
+// breakLong: also split a token that is wider than the box (needed for unspaced Thai).
+export function wrapText(ctx, text, maxWidth, breakLong = false) {
   const clean = String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
   if (!clean) return [];
   const lines = [];
   for (const para of clean.split("\n")) {
     const words = para.trim().split(/\s+/).filter(Boolean);
     if (!words.length) continue;
-    let current = words[0];
-    for (let i = 1; i < words.length; i += 1) {
-      const trial = `${current} ${words[i]}`;
-      if (ctx.measureText(trial).width <= maxWidth + 0.5) current = trial;
-      else {
+    let current = "";
+    const flush = () => {
+      if (current) {
         lines.push(current);
-        current = words[i];
+        current = "";
+      }
+    };
+    for (const word of words) {
+      const pieces = breakLong ? breakToken(ctx, word, maxWidth) : [word];
+      for (let i = 0; i < pieces.length; i += 1) {
+        const piece = pieces[i];
+        if (i === 0) {
+          const trial = current ? `${current} ${piece}` : piece;
+          if (!current || ctx.measureText(trial).width <= maxWidth + 0.5) current = trial;
+          else {
+            flush();
+            current = piece;
+          }
+        } else {
+          flush();
+          current = piece;
+        }
       }
     }
-    lines.push(current);
+    flush();
   }
   return lines;
 }
@@ -68,8 +107,10 @@ export function baselineFor(field, size) {
 }
 
 // Shrink toward minSize when the text is wider than the box or needs more
-// than maxLines. Baseline follows y + round(1.08 * size). lineHeight stays
-// the value in the spec. At minSize, extra lines are dropped.
+// than maxLines. Prefer wrapping on spaces; if that would get very small and
+// maxLines allows it, wrap an unspaced token (common in Thai) at a larger size
+// instead. Baseline follows y + round(1.08 * size). lineHeight stays the value
+// in the spec. At minSize, extra lines are dropped.
 export function layoutField(ctx, field, text) {
   const clean = String(text ?? "").trim();
   if (!clean) {
@@ -80,25 +121,46 @@ export function layoutField(ctx, field, text) {
       baseline: field.baseline,
     };
   }
-  let size = field.size;
-  let lines = [];
-  while (size >= field.minSize) {
+
+  function attempt(size, breakLong) {
     ctx.font = `${field.weight} ${size}px ${field.font}`;
-    lines = wrapText(ctx, clean, field.width);
+    const lines = wrapText(ctx, clean, field.width, breakLong);
     const tooWide = lines.some((line) => ctx.measureText(line).width > field.width + 0.5);
     const tooMany = lines.length > field.maxLines;
-    if (!tooWide && !tooMany) break;
-    if (size === field.minSize) {
-      lines = lines.slice(0, field.maxLines);
+    return { lines, ok: !tooWide && !tooMany };
+  }
+
+  let spaceFit = null;
+  for (let size = field.size; size >= field.minSize; size -= 1) {
+    const result = attempt(size, false);
+    if (result.ok) {
+      spaceFit = { size, lines: result.lines };
       break;
     }
-    size -= 1;
   }
+
+  let use = spaceFit;
+  const threshold = Math.min(28, Math.round(field.size * 0.7));
+  if (field.maxLines >= 2 && (!use || use.size < threshold)) {
+    const floor = use ? use.size + 1 : field.minSize;
+    for (let size = field.size; size >= floor; size -= 1) {
+      const result = attempt(size, true);
+      if (result.ok) {
+        use = { size, lines: result.lines };
+        break;
+      }
+    }
+  }
+  if (!use) {
+    const result = attempt(field.minSize, true);
+    use = { size: field.minSize, lines: result.lines.slice(0, field.maxLines) };
+  }
+
   return {
-    lines,
-    size,
+    lines: use.lines,
+    size: use.size,
     lineHeight: field.lineHeight,
-    baseline: baselineFor(field, size),
+    baseline: baselineFor(field, use.size),
   };
 }
 
