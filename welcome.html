@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1E0C3A">
+  <title>Welcome on board · NOW I KNOW ABP · THAI Flight Training</title>
+  <link rel="icon" href="assets/tft-logo.png" type="image/png">
+  <link rel="preload" href="assets/fonts/Sarabun-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="css/luckydraw.css">
+</head>
+<body class="ld">
+  <main class="screen">
+    <section class="w-left">
+      <div class="logo-chip"><img src="assets/tft-logo.png" width="900" height="349" alt="TFT THAI Flight Training"></div>
+      <p class="w-kicker">NOW I KNOW ABP</p>
+      <h1 class="w-title">Welcome on board<span class="th">ยินดีต้อนรับขึ้นเครื่อง</span></h1>
+      <p class="w-scan">Scan for your boarding pass<span class="th">สแกน QR เพื่อทำบอร์ดดิ้งพาสของคุณ</span></p>
+      <section class="w-prize" aria-label="ของรางวัล">
+        <div class="cap-halo">
+          <picture>
+            <source srcset="assets/luckydraw/cap.webp" type="image/webp">
+            <img class="cap" src="assets/luckydraw/cap.png" alt="หมวก YOU ARE GOOD" onerror="this.closest('.cap-halo').hidden=true">
+          </picture>
+        </div>
+        <p class="w-prize-text">
+          Win the
+          <b>YOU ARE GOOD cap</b>
+          <span class="th">ลุ้นรับหมวก YOU ARE GOOD 3 ใบ<br>จับจากเลขที่นั่งบนบอร์ดดิ้งพาส</span>
+        </p>
+      </section>
+    </section>
+
+    <section class="w-qr">
+      <div class="w-qr-card"><img src="assets/luckydraw/qr-pass.svg" alt="QR ไปหน้าทำบอร์ดดิ้งพาส esk8bkk.github.io/abp-certificate"></div>
+      <p class="w-qr-label">Scan me<span class="th">เปิดกล้องมือถือแล้วสแกน</span></p>
+      <p class="w-url">esk8bkk.github.io/abp-certificate</p>
+      <p class="w-live" id="live" hidden></p>
+    </section>
+
+    <footer class="foot">
+      <span><strong>NOW I KNOW ABP</strong> · รู้จักบทบาท ABP แล้ว</span>
+      <span>กิจกรรมการเรียนรู้ ไม่ใช่ใบรับรองหรือคุณวุฒิ</span>
+    </footer>
+  </main>
+  <script type="module" src="js/welcome.js"></script>
+</body>
+</html>

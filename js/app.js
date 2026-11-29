@@ -5,6 +5,8 @@ import {
   loadImage,
   whenFontsReady,
 } from "./render.js";
+import { CLAIM_TIMEOUT_MS } from "./config.js";
+import { backendUrl, call, SEAT_RE } from "./luckydraw.js";
 
 const FRAME_COPY = {
   "personal-portrait": { th: "ส่วนตัว · แนวตั้ง", en: "Personal" },
@@ -42,6 +44,7 @@ const state = {
   view: { zoom: 1, panX: 0, panY: 0 },
   values: {},
   sessionSeat: "",
+  draw: { mode: "local", round: "", seat: "", sentOrg: null },
   ready: false,
 };
 
@@ -183,7 +186,15 @@ function buildFields() {
     control.placeholder = field.sample || "";
     if (field.id === "date") control.value = today();
     if (field.id === "gate") control.value = DEFAULT_GATE;
-    if (field.id === "seat") control.value = state.sessionSeat;
+    if (field.id === "seat") {
+      control.value = state.sessionSeat;
+      // A seat from the lucky-draw system is the draw ticket, so it stays fixed.
+      if (state.draw.mode === "backend") {
+        control.readOnly = true;
+        control.title = "ที่นั่งนี้ใช้ลุ้นรางวัล แก้ไม่ได้";
+      }
+    }
+    if (field.id === "org") control.addEventListener("change", sendOrgForDraw);
     // org stays empty; the pass shows TFT until the student types an organization
     state.values[field.id] = control.value;
     control.addEventListener("input", () => {
@@ -390,6 +401,7 @@ async function exportBlob() {
     throw new Error("missing name");
   }
   setStatus("");
+  sendOrgForDraw();
   return canvasToBlob(renderFullCanvas());
 }
 
@@ -497,6 +509,41 @@ fieldsEl.addEventListener("submit", (event) => event.preventDefault());
 
 window.addEventListener("resize", scheduleDraw);
 
+// ---- lucky draw: ask the backend for a unique seat; never block the pass maker ----
+const DRAW_KEY = "abp-ld-seat";
+const drawStatusEl = document.getElementById("draw-status");
+
+function setDrawStatus(kind, text) {
+  if (!drawStatusEl) return;
+  drawStatusEl.hidden = !text;
+  drawStatusEl.dataset.kind = kind;
+  drawStatusEl.textContent = text;
+}
+
+async function claimSeat() {
+  if (!backendUrl()) return null;
+  let prev = {};
+  try { prev = JSON.parse(localStorage.getItem(DRAW_KEY) || "{}"); } catch { prev = {}; }
+  try {
+    const data = await call("claim", { prevRound: prev.round || "", prevSeat: prev.seat || "" }, CLAIM_TIMEOUT_MS);
+    if (!SEAT_RE.test(data.seat || "")) throw new Error("seat");
+    try { localStorage.setItem(DRAW_KEY, JSON.stringify({ round: data.round, seat: data.seat })); } catch { /* ignore */ }
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function sendOrgForDraw() {
+  if (state.draw.mode !== "backend") return;
+  const org = String(state.values.org || "").trim();
+  if (org === state.draw.sentOrg) return;
+  state.draw.sentOrg = org;
+  call("org", { round: state.draw.round, seat: state.draw.seat, org }).catch(() => {
+    state.draw.sentOrg = null;
+  });
+}
+
 async function init() {
   try {
     const response = await fetch("specs.json");
@@ -507,7 +554,17 @@ async function init() {
       const image = await loadImage(`assets/frames/${frame.file}`);
       state.overlays.set(frame.id, image);
     }));
-    state.sessionSeat = randomSeat();
+    const claimed = await claimSeat();
+    if (claimed) {
+      state.sessionSeat = claimed.seat;
+      state.draw = { mode: "backend", round: claimed.round, seat: claimed.seat, sentOrg: null };
+      setDrawStatus("ok", `ที่นั่ง ${claimed.seat} เข้าร่วมลุ้นหมวก YOU ARE GOOD แล้ว\nตอนจับรางวัล โชว์บัตรที่มีที่นั่งนี้`);
+    } else {
+      state.sessionSeat = randomSeat();
+      if (backendUrl()) {
+        setDrawStatus("warn", "ระบบจับรางวัลไม่ตอบ ทำกรอบรูปได้ตามปกติ\nที่นั่งนี้ยังไม่เข้าร่วมลุ้นรางวัล ลองเปิดหน้านี้ใหม่");
+      }
+    }
     buildFrames();
     buildFields();
     state.ready = true;
@@ -522,6 +579,7 @@ async function init() {
         randomSeat,
         resolvePassValues,
         displayValues: () => resolvePassValues(state.values, state.sessionSeat),
+        draw: () => ({ ...state.draw }),
       };
     }
   } catch {

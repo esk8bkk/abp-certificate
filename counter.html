@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1E0C3A">
+  <title>Boarding · ผู้โดยสารขึ้นเครื่อง · สำหรับผู้สอน</title>
+  <link rel="icon" href="assets/tft-logo.png" type="image/png">
+  <link rel="stylesheet" href="css/luckydraw.css">
+</head>
+<body class="ld">
+  <main class="screen">
+    <header class="bar">
+      <div class="logo-chip"><img src="assets/tft-logo.png" width="900" height="349" alt="TFT"></div>
+      <h1>Now boarding<span class="th">ผู้โดยสารกำลังขึ้นเครื่อง · ลุ้นหมวก YOU ARE GOOD</span></h1>
+      <div class="spacer"></div>
+      <div class="round-tag" id="round">รอบ –</div>
+      <button class="btn small" id="reset" type="button">เริ่มรอบใหม่</button>
+      <a class="btn small gold" href="draw.html">ไปหน้าจับรางวัล →</a>
+    </header>
+    <p class="offline" id="offline" hidden>ติดต่อระบบไม่ได้ กำลังลองใหม่…</p>
+
+    <section class="c-count" aria-live="polite">
+      <div class="c-num" id="count">0</div>
+      <div class="c-num-label">passengers boarded<span class="th">ผู้โดยสารขึ้นเครื่องแล้ว</span></div>
+    </section>
+
+    <section class="c-latest">
+      <h2>ที่นั่งล่าสุด · Latest seats</h2>
+      <div class="c-chips" id="latest"></div>
+    </section>
+
+    <aside class="c-qr">
+      <img src="assets/luckydraw/qr-pass.svg" alt="QR หน้าทำบอร์ดดิ้งพาส">
+      ยังไม่มีบัตร? สแกนเลย
+    </aside>
+
+    <section class="cabin" aria-label="ผังที่นั่ง">
+      <div class="seatmap" id="seatmap"></div>
+    </section>
+
+    <footer class="foot">
+      <span><strong>NOW I KNOW ABP</strong> · รู้จักบทบาท ABP แล้ว</span>
+      <span>กิจกรรมการเรียนรู้ ไม่ใช่ใบรับรองหรือคุณวุฒิ</span>
+    </footer>
+  </main>
+
+  <div class="pin-gate" id="pin-gate" hidden>
+    <form class="pin-card" id="pin-form">
+      <h2>สำหรับผู้สอน</h2>
+      <p>ใส่รหัสผู้สอนเพื่อเปิดหน้านับผู้โดยสาร</p>
+      <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" aria-label="รหัสผู้สอน">
+      <button type="submit">เปิดหน้าจอ</button>
+      <p class="pin-msg" id="pin-msg" role="status"></p>
+    </form>
+  </div>
+
+  <dialog class="confirm" id="confirm">
+    <h2>เริ่มรอบใหม่?</h2>
+    <p>ตัวนับจะกลับเป็น 0 สำหรับคลาสใหม่ ข้อมูลรอบเดิมยังอยู่ใน Google Sheet นักศึกษาต้องสแกนใหม่เพื่อเข้ารอบนี้</p>
+    <div class="row">
+      <button type="button" value="cancel" id="confirm-no">ยกเลิก</button>
+      <button type="button" class="danger" id="confirm-yes">เริ่มรอบใหม่</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/counter.js"></script>
+</body>
+</html>
