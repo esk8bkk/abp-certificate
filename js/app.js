@@ -12,7 +12,27 @@ const FRAME_COPY = {
   "group-landscape": { th: "รูปหมู่", en: "Group" },
 };
 
-const FULL_WIDTH = new Set(["name", "date", "classOf"]);
+const FULL_WIDTH = new Set(["name", "date", "classOf", "org"]);
+
+const SEAT_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "J", "K"];
+const DEFAULT_ORG = "TFT";
+const DEFAULT_GATE = "A1";
+
+export function randomSeat() {
+  const row = 1 + Math.floor(Math.random() * 60);
+  const letter = SEAT_LETTERS[Math.floor(Math.random() * SEAT_LETTERS.length)];
+  return `${row}${letter}`;
+}
+
+export function resolvePassValues(values, sessionSeat) {
+  return {
+    ...values,
+    org: String(values?.org ?? "").trim() || DEFAULT_ORG,
+    gate: String(values?.gate ?? "").trim() || DEFAULT_GATE,
+    seat: String(values?.seat ?? "").trim() || sessionSeat || "",
+  };
+}
+
 
 const state = {
   specs: null,
@@ -21,6 +41,7 @@ const state = {
   photo: null,
   view: { zoom: 1, panX: 0, panY: 0 },
   values: {},
+  sessionSeat: "",
   ready: false,
 };
 
@@ -153,14 +174,17 @@ function buildFields() {
       control.maxLength = 80;
     } else {
       control.type = "text";
-      control.maxLength = field.id === "date" ? 24 : 16;
-      if (field.id === "round" || field.id === "classOf") control.inputMode = "numeric";
+      control.maxLength = field.id === "date" ? 24 : field.id === "org" ? 80 : 16;
+      if (field.id === "classOf") control.inputMode = "numeric";
       if (field.id === "seat" || field.id === "gate" || field.id === "date") control.autocapitalize = "characters";
     }
     control.autocomplete = field.id === "name" ? "name" : "off";
     control.spellcheck = false;
     control.placeholder = field.sample || "";
     if (field.id === "date") control.value = today();
+    if (field.id === "gate") control.value = DEFAULT_GATE;
+    if (field.id === "seat") control.value = state.sessionSeat;
+    // org stays empty; the pass shows TFT until the student types an organization
     state.values[field.id] = control.value;
     control.addEventListener("input", () => {
       let value = control.value;
@@ -219,7 +243,7 @@ function drawPreview() {
     frame,
     overlay: state.overlays.get(frame.id),
     photo: state.photo,
-    values: state.values,
+    values: resolvePassValues(state.values, state.sessionSeat),
     view: state.view,
     scale: previewScale,
     emptyFill: "#e7dfF0",
@@ -337,7 +361,7 @@ function renderFullCanvas() {
     frame,
     overlay: state.overlays.get(frame.id),
     photo: state.photo,
-    values: state.values,
+    values: resolvePassValues(state.values, state.sessionSeat),
     view: state.view,
     scale: 1,
   });
@@ -483,6 +507,7 @@ async function init() {
       const image = await loadImage(`assets/frames/${frame.file}`);
       state.overlays.set(frame.id, image);
     }));
+    state.sessionSeat = randomSeat();
     buildFrames();
     buildFields();
     state.ready = true;
@@ -494,6 +519,9 @@ async function init() {
           return canvas.toDataURL("image/png");
         },
         state,
+        randomSeat,
+        resolvePassValues,
+        displayValues: () => resolvePassValues(state.values, state.sessionSeat),
       };
     }
   } catch {
