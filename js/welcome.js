@@ -1,6 +1,10 @@
 // Welcome screen: shows a live "boarded" count when the backend is set. Public count only.
 import { POLL_MS } from "./config.js";
 import { backendUrl, call } from "./luckydraw.js";
+import { prizeCopy, resolveHats } from "./hats.js";
+
+const prizeCount = document.getElementById("prize-count");
+if (prizeCount) prizeCount.textContent = prizeCopy(resolveHats());
 
 const live = document.getElementById("live");
 
