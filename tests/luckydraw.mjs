@@ -116,7 +116,8 @@ async function main() {
 
     const dump = await (await fetch(`http://127.0.0.1:${API}/__dump`)).json();
     const keys = new Set(dump.seats.flatMap((r) => Object.keys(r)));
-    ok("backend stores only round/seat/ts/org", [...keys].sort().join(",") === "org,round,seat,ts", [...keys].join(","));
+    const allowed = new Set(["org", "round", "seat", "ts", "clientId"]);
+    ok("backend stores only round/seat/ts/org/clientId", [...keys].every((k) => allowed.has(k)) && keys.has("seat") && keys.has("round"), [...keys].join(","));
     ok("org saved for student 0", dump.seats.find((r) => r.seat === seats[0])?.org === "มหาวิทยาลัยทดสอบ");
     ok("backend has exactly 20 rows", dump.seats.length === 20);
 
@@ -138,7 +139,7 @@ async function main() {
     const d = await browser.newPage();
     await d.bringToFront();
     await d.setViewport({ width: 1920, height: 1080 });
-    await d.goto(`${base}/draw.html?${q}`, { waitUntil: "load" });
+    await d.goto(`${base}/draw.html?${q}&mode=caps3`, { waitUntil: "load" });
     await enterPin(d);
     await d.waitForFunction(() => window.__ld && window.__ld.issued.length === 21);
     await d.click("#spin");
@@ -200,17 +201,28 @@ async function main() {
     await down.page.evaluate(() => window.scrollTo(0, 0));
     await down.page.screenshot({ path: path.join(out, "phone-pass-backend-down.png") });
 
-    // backend unreachable host (timeout path) with a black-hole port is covered above (connection refused);
-    // slow backend: start mock with long delay to hit CLAIM_TIMEOUT_MS
+    // slow backend within the 20s claim window: must still receive the server seat
     mock = spawn("python3", [path.join(root, "tools/mock_backend.py"), String(API), "--pin", PIN, "--delay", "8"], { stdio: "ignore" });
     await sleep(600);
     const t0 = Date.now();
     const slow = await openPass(browser, `${base}/?test=1&${q}`);
     const sd = await slow.page.evaluate(() => window.__abpTest.draw());
-    ok("slow backend -> falls back after timeout", sd.mode === "local", `${Date.now() - t0} ms`);
+    ok("slow backend within 20s gets the server seat", sd.mode === "backend" && SEAT_RE.test(sd.seat), `${Date.now() - t0} ms · ${sd.seat}`);
+
+    // first attempt shorter than the server delay: do not invent a lookalike ticket;
+    // with clientId, a retry (or a later open) must recover the seat the server already wrote
+    mock.kill("SIGKILL");
+    await sleep(300);
+    mock = spawn("python3", [path.join(root, "tools/mock_backend.py"), String(API), "--pin", PIN, "--delay", "6"], { stdio: "ignore" });
+    await sleep(600);
+    const timed = await openPass(browser, `${base}/?test=1&${q}&claimTimeout=2500`);
+    const recovered = await timed.page.evaluate(() => ({ draw: window.__abpTest.draw(), seat: window.__abpTest.displayValues().seat }));
+    const dumpLate = await (await fetch(`http://127.0.0.1:${API}/__dump`)).json();
+    const serverSeats = dumpLate.seats.map((r) => r.seat);
+    ok("timeout retry / clientId recovers the written seat, no lookalike", recovered.draw.mode === "backend" && serverSeats.includes(recovered.seat) && serverSeats.length === 1, `${recovered.seat} vs server ${serverSeats.join(",")}`);
 
     // no backend configured -> no request at all
-    const none = await openPass(browser, `${base}/?test=1`);
+    const none = await openPass(browser, `${base}/?test=1&backend=off`);
     ok("no BACKEND_URL -> local mode, no status line", (await none.page.evaluate(() => window.__abpTest.draw().mode)) === "local" && await none.page.$eval("#draw-status", (e) => e.hidden));
   } finally {
     await browser.close();
