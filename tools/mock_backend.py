@@ -50,15 +50,23 @@ def route(action, p):
     if action in admin and str(p.get("pin", "")) != args.pin:
         return {"ok": False, "error": "pin"}
     with lock:
-        time.sleep(args.delay)  # widen the race window for concurrency tests
+        # Delay only write-like actions so a short status probe can still
+        # discover features during tests of a slow claim.
+        if action in {"claim", "org", "draw", "absent", "reset"}:
+            time.sleep(args.delay)
         rnd = db["round"]
         if action == "status":
-            return {"ok": True, "round": rnd, "count": len(in_round("seats"))}
+            return {"ok": True, "round": rnd, "count": len(in_round("seats")), "features": {"clientId": True}}
         if action == "auth":
             return {"ok": True, "round": rnd}
         if action == "claim":
             rows = in_round("seats")
             taken = {r["seat"] for r in rows}
+            cid = "".join(ch for ch in str(p.get("clientId") or "") if ch.isalnum() or ch in "_-")[:80]
+            if cid:
+                for r in rows:
+                    if r.get("clientId") == cid:
+                        return {"ok": True, "round": rnd, "seat": r["seat"], "count": len(rows), "reused": True}
             if p.get("prevRound") == rnd and p.get("prevSeat") in taken:
                 return {"ok": True, "round": rnd, "seat": p["prevSeat"], "count": len(rows), "reused": True}
             free = [f"{n}{l}" for n in range(1, ROWS + 1) for l in LETTERS if f"{n}{l}" not in taken]
@@ -66,7 +74,7 @@ def route(action, p):
                 return {"ok": False, "error": "full", "round": rnd}
             seat = random.choice(free)
             db["seats"].append({"round": rnd, "seat": seat, "ts": datetime.now(timezone.utc).isoformat(),
-                                "org": str(p.get("org") or "").strip()[:80]})
+                                "org": str(p.get("org") or "").strip()[:80], "clientId": cid})
             return {"ok": True, "round": rnd, "seat": seat, "count": len(rows) + 1}
         if action == "org":
             if p.get("round") != rnd or not valid_seat(p.get("seat")):

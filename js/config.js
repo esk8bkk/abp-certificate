@@ -4,8 +4,9 @@
 // and no lucky draw entry.
 export const BACKEND_URL = "https://script.google.com/macros/s/AKfycbyooTPlLrlGb5sW-xaZLym4DyuufjItrk_ZiaJBnmIuXgf6UHNyJVL5TpZ-IyJCPBAA/exec";
 
-// How long the pass page waits for a seat before using a local seat (ms).
-export const CLAIM_TIMEOUT_MS = 5000;
+// How long the pass page waits for a seat before giving up (ms).
+// Must cover a cold Apps Script start plus LockService (server waits up to 20s).
+export const CLAIM_TIMEOUT_MS = 20000;
 
 // How often the instructor screens refresh (ms).
 export const POLL_MS = 3000;

@@ -8,6 +8,8 @@ export const SEAT_RE = /^([1-9]|[1-5][0-9]|60)[A-HJK]$/;
 // ?backend=... overrides config.js (handy for local tests).
 export function backendUrl() {
   const override = new URLSearchParams(location.search).get("backend");
+  // Tests can force a local-only pass with ?backend=off (no third-party request).
+  if (override === "off" || override === "0") return "";
   // Only local addresses, so a shared link can't point students at another server.
   if (override && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(override)) return override;
   return BACKEND_URL || "";

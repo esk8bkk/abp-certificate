@@ -192,6 +192,10 @@ function buildFields() {
       if (state.draw.mode === "backend") {
         control.readOnly = true;
         control.title = "ที่นั่งนี้ใช้ลุ้นรางวัล แก้ไม่ได้";
+      } else if (backendUrl() && state.draw.mode === "unclaimed") {
+        control.readOnly = true;
+        control.placeholder = "รอที่นั่งจากระบบ";
+        control.title = "ยังไม่ได้ที่นั่งจากระบบ ลองเปิดหน้านี้ใหม่";
       }
     }
     if (field.id === "org") control.addEventListener("change", sendOrgForDraw);
@@ -511,6 +515,7 @@ window.addEventListener("resize", scheduleDraw);
 
 // ---- lucky draw: ask the backend for a unique seat; never block the pass maker ----
 const DRAW_KEY = "abp-ld-seat";
+const CLIENT_KEY = "abp-ld-client";
 const drawStatusEl = document.getElementById("draw-status");
 
 function setDrawStatus(kind, text) {
@@ -520,17 +525,73 @@ function setDrawStatus(kind, text) {
   drawStatusEl.textContent = text;
 }
 
-async function claimSeat() {
-  if (!backendUrl()) return null;
+function clientId() {
+  try {
+    let id = localStorage.getItem(CLIENT_KEY) || "";
+    if (/^[A-Za-z0-9_-]{8,80}$/.test(id)) return id;
+    id = (typeof crypto !== "undefined" && crypto.randomUUID)
+      ? crypto.randomUUID().replace(/[^A-Za-z0-9_-]/g, "")
+      : `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+    localStorage.setItem(CLIENT_KEY, id);
+    return id;
+  } catch {
+    return "";
+  }
+}
+
+// ?claimTimeout=ms is only honored with a local ?backend= override (tests).
+function claimTimeoutMs() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const raw = q.get("claimTimeout");
+    const n = Number(raw);
+    const backend = q.get("backend") || "";
+    if (raw && Number.isFinite(n) && n >= 500 && n <= 60000
+        && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(backend)) {
+      return n;
+    }
+  } catch { /* ignore */ }
+  return CLAIM_TIMEOUT_MS;
+}
+
+function isTimeoutError(error) {
+  if (!error) return false;
+  if (error.name === "AbortError") return true;
+  return /timeout|aborted/i.test(String(error.message || error));
+}
+
+async function claimOnce(timeoutMs) {
   let prev = {};
   try { prev = JSON.parse(localStorage.getItem(DRAW_KEY) || "{}"); } catch { prev = {}; }
+  const data = await call("claim", {
+    prevRound: prev.round || "",
+    prevSeat: prev.seat || "",
+    clientId: clientId(),
+  }, timeoutMs);
+  if (!SEAT_RE.test(data.seat || "")) throw new Error("seat");
+  try { localStorage.setItem(DRAW_KEY, JSON.stringify({ round: data.round, seat: data.seat })); } catch { /* ignore */ }
+  return data;
+}
+
+async function claimSeat() {
+  if (!backendUrl()) return null;
+  let supportsClientId = false;
   try {
-    const data = await call("claim", { prevRound: prev.round || "", prevSeat: prev.seat || "" }, CLAIM_TIMEOUT_MS);
-    if (!SEAT_RE.test(data.seat || "")) throw new Error("seat");
-    try { localStorage.setItem(DRAW_KEY, JSON.stringify({ round: data.round, seat: data.seat })); } catch { /* ignore */ }
-    return data;
-  } catch {
-    return null;
+    const status = await call("status", {}, Math.min(4000, claimTimeoutMs()));
+    supportsClientId = Boolean(status && status.features && status.features.clientId);
+  } catch { /* still try claim */ }
+  try {
+    return await claimOnce(claimTimeoutMs());
+  } catch (error) {
+    if (isTimeoutError(error) && supportsClientId) {
+      try {
+        await new Promise((r) => setTimeout(r, 1500));
+        return await claimOnce(CLAIM_TIMEOUT_MS);
+      } catch (retryError) {
+        return isTimeoutError(retryError) ? { timedOut: true } : null;
+      }
+    }
+    return isTimeoutError(error) ? { timedOut: true } : null;
   }
 }
 
@@ -555,10 +616,15 @@ async function init() {
       state.overlays.set(frame.id, image);
     }));
     const claimed = await claimSeat();
-    if (claimed) {
+    if (claimed && claimed.seat) {
       state.sessionSeat = claimed.seat;
       state.draw = { mode: "backend", round: claimed.round, seat: claimed.seat, sentOrg: null };
       setDrawStatus("ok", `ที่นั่ง ${claimed.seat} เข้าร่วมลุ้นหมวก YOU ARE GOOD แล้ว\nตอนจับรางวัล โชว์บัตรที่มีที่นั่งนี้`);
+    } else if (claimed && claimed.timedOut) {
+      // Do not invent a lookalike seat: the server may already have assigned one.
+      state.sessionSeat = "";
+      state.draw = { mode: "unclaimed", round: "", seat: "", sentOrg: null };
+      setDrawStatus("warn", "ระบบจับรางวัลตอบช้า ที่นั่งบนบัตรนี้ยังไม่เข้าร่วมลุ้น\nลองเปิดหน้านี้ใหม่ ระบบจะให้ที่นั่งเดิมที่บันทึกไว้");
     } else {
       state.sessionSeat = randomSeat();
       if (backendUrl()) {
@@ -580,6 +646,7 @@ async function init() {
         resolvePassValues,
         displayValues: () => resolvePassValues(state.values, state.sessionSeat),
         draw: () => ({ ...state.draw }),
+        clientId,
       };
     }
   } catch {
