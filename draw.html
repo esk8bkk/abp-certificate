@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/tft-logo.png" type="image/png">
   <link rel="stylesheet" href="css/luckydraw.css">
 </head>
-<body class="ld">
+<body class="ld hats-3">
   <main class="screen">
     <header class="bar">
       <div class="logo-chip"><img src="assets/tft-logo.png" width="900" height="349" alt="TFT"></div>
@@ -18,6 +18,10 @@
       <div class="spacer"></div>
       <div class="round-tag" id="round">รอบ –</div>
       <a class="btn small" href="counter.html">← หน้านับผู้โดยสาร</a>
+      <p class="hat-mode" id="hat-mode">โหมด 3 หมวก</p>
+      <button class="gear" id="gear" type="button" aria-label="ตั้งค่า" title="ตั้งค่า" aria-expanded="false" aria-controls="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
     </header>
     <p class="offline" id="offline" hidden>ติดต่อระบบไม่ได้ ลองอีกครั้ง</p>
 
@@ -30,8 +34,8 @@
       <p class="d-hint">ผู้โชคดีโชว์บอร์ดดิ้งพาสในมือถือหรือรูปที่ดาวน์โหลดไว้<br>เลขที่นั่งต้องตรงกับบนจอ · Show your pass, the seat must match</p>
     </section>
 
-    <section class="d-winners" id="winners">
-      <h2>ผู้โชคดี 3 ท่าน · 3 winners</h2>
+    <section class="d-winners hats-3" id="winners">
+      <h2 id="hats-title">ผู้โชคดี 3 ท่าน · 3 winners</h2>
     </section>
 
     <footer class="foot">
@@ -57,6 +61,19 @@
       <button class="btn small absent" type="button" title="ผู้โชคดีไม่อยู่ในห้อง สุ่มใบนี้ใหม่">ไม่อยู่ · สุ่มใหม่</button>
     </article>
   </template>
+
+  <div class="settings" id="settings" hidden>
+    <div class="settings-head">
+      <h2>ตั้งค่าการจับรางวัล</h2>
+      <button class="settings-x" id="settings-close" type="button" aria-label="ปิด">×</button>
+    </div>
+    <p class="settings-label">จำนวนหมวก YOU ARE GOOD</p>
+    <div class="hat-toggle" role="radiogroup" aria-label="จำนวนหมวก">
+      <button type="button" class="hat-opt on" data-hats="3" aria-pressed="true">3 หมวก<span>ค่าเริ่มต้น</span></button>
+      <button type="button" class="hat-opt" data-hats="1" aria-pressed="false">1 หมวก<span>หมวกเดียวตรงกลาง</span></button>
+    </div>
+    <p class="settings-note">ค่าที่เลือกจะจำไว้ในเครื่องนี้ · หรือเปิดหน้าด้วย ?hats=1 หรือ ?hats=3</p>
+  </div>
 
   <div class="pin-gate" id="pin-gate" hidden>
     <form class="pin-card" id="pin-form">

@@ -1,7 +1,7 @@
 // Instructor draw: the server picks the winner (no repeats); the page spins and lands on it.
 import { call, requirePin } from "./luckydraw.js";
+import { resolveHats, saveHats } from "./hats.js";
 
-const PRIZES = 3;
 const slot = document.getElementById("slot");
 const seatEl = document.getElementById("seat");
 const spinBtn = document.getElementById("spin");
@@ -10,19 +10,84 @@ const roundEl = document.getElementById("round");
 const offlineEl = document.getElementById("offline");
 const winnersEl = document.getElementById("winners");
 const tpl = document.getElementById("win-tpl");
+const hatsTitle = document.getElementById("hats-title");
+const hatModeEl = document.getElementById("hat-mode");
+const settingsEl = document.getElementById("settings");
+const gearBtn = document.getElementById("gear");
 
 let pin = "";
 let data = { seats: [], draws: [], round: "" };
 let spinning = false;
+let prizes = resolveHats();
 const cards = [];
 
-for (let i = 0; i < PRIZES; i += 1) {
-  const node = tpl.content.firstElementChild.cloneNode(true);
-  node.querySelector(".no").textContent = `ใบที่ ${i + 1} · Cap ${i + 1}`;
-  node.querySelector(".absent").addEventListener("click", () => markAbsent(i));
-  winnersEl.appendChild(node);
-  cards.push(node);
+function cardLabel(i) {
+  return prizes === 1 ? "ผู้โชคดี · Winner" : `ใบที่ ${i + 1} · Cap ${i + 1}`;
 }
+
+function buildCards() {
+  winnersEl.querySelectorAll(".win").forEach((node) => node.remove());
+  cards.length = 0;
+  for (let i = 0; i < prizes; i += 1) {
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    node.querySelector(".no").textContent = cardLabel(i);
+    node.querySelector(".absent").addEventListener("click", () => markAbsent(i));
+    winnersEl.appendChild(node);
+    cards.push(node);
+  }
+}
+
+function applyHats(n, { persist = false } = {}) {
+  if (n !== 1 && n !== 3) return;
+  if (spinning && n !== prizes) return;
+  prizes = n;
+  document.body.classList.toggle("hats-1", n === 1);
+  document.body.classList.toggle("hats-3", n === 3);
+  winnersEl.classList.toggle("hats-1", n === 1);
+  winnersEl.classList.toggle("hats-3", n === 3);
+  hatsTitle.textContent = n === 1 ? "ผู้โชคดี 1 ท่าน · 1 winner" : "ผู้โชคดี 3 ท่าน · 3 winners";
+  hatModeEl.textContent = n === 1 ? "โหมด 1 หมวก" : "โหมด 3 หมวก";
+  document.querySelectorAll(".hat-opt").forEach((btn) => {
+    const on = Number(btn.dataset.hats) === n;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.classList.toggle("on", on);
+  });
+  if (persist) saveHats(n);
+  buildCards();
+  if (!spinning) render();
+}
+
+function openSettings() {
+  settingsEl.hidden = false;
+  gearBtn.setAttribute("aria-expanded", "true");
+}
+
+function closeSettings() {
+  settingsEl.hidden = true;
+  gearBtn.setAttribute("aria-expanded", "false");
+}
+
+gearBtn.addEventListener("click", () => {
+  if (settingsEl.hidden) openSettings();
+  else closeSettings();
+});
+document.getElementById("settings-close").addEventListener("click", closeSettings);
+document.querySelectorAll(".hat-opt").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    applyHats(Number(btn.dataset.hats), { persist: true });
+  });
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !settingsEl.hidden) {
+    e.preventDefault();
+    closeSettings();
+  }
+});
+document.addEventListener("pointerdown", (e) => {
+  if (settingsEl.hidden) return;
+  if (settingsEl.contains(e.target) || gearBtn.contains(e.target)) return;
+  closeSettings();
+});
 
 const winners = () => data.draws.filter((d) => d.result === "win").map((d) => d.seat);
 const drawnAll = () => new Set(data.draws.map((d) => d.seat));
@@ -41,9 +106,11 @@ function render(justSeat) {
     card.querySelector(".org").textContent = seat ? orgOf(seat) : "";
     card.dataset.seat = seat || "";
   });
-  spinBtn.disabled = spinning || w.length >= PRIZES || pool().length === 0;
-  spinBtn.textContent = w.length >= PRIZES ? "ครบ 3 ใบแล้ว · All caps drawn" : "สุ่มผู้โชคดี · Draw";
-  window.__ld = { round: data.round, winners: w, pool: pool(), issued: data.seats.map((s) => s.seat), spinning };
+  spinBtn.disabled = spinning || w.length >= prizes || pool().length === 0;
+  spinBtn.textContent = w.length >= prizes
+    ? (prizes === 1 ? "ครบ 1 ใบแล้ว · Cap drawn" : "ครบ 3 ใบแล้ว · All caps drawn")
+    : "สุ่มผู้โชคดี · Draw";
+  window.__ld = { round: data.round, winners: w, pool: pool(), issued: data.seats.map((s) => s.seat), spinning, hats: prizes };
 }
 
 async function load() {
@@ -76,7 +143,7 @@ function confetti() {
 async function spin() {
   if (spinning) return;
   const candidates = pool();
-  if (!candidates.length || winners().length >= PRIZES) return;
+  if (!candidates.length || winners().length >= prizes) return;
   spinning = true;
   render();
   slot.classList.remove("landed");
@@ -132,10 +199,14 @@ async function markAbsent(i) {
 spinBtn.addEventListener("click", spin);
 document.addEventListener("keydown", (e) => {
   if ((e.code === "Space" || e.code === "Enter") && document.getElementById("pin-gate").hidden) {
+    if (!settingsEl.hidden) return;
+    if (e.target && (e.target.closest("button, input, a, .settings") || e.target.id === "gear")) return;
     e.preventDefault();
     if (!spinBtn.disabled) spin();
   }
 });
+
+applyHats(prizes);
 
 requirePin((p) => {
   pin = p;
