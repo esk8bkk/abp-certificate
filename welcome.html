@@ -11,14 +11,45 @@
   <link rel="preload" href="assets/fonts/Sarabun-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="css/luckydraw.css">
 </head>
-<body class="ld">
+<body class="ld mode-pens">
   <main class="screen">
     <section class="w-left">
       <div class="logo-chip"><img src="assets/tft-logo.png" width="900" height="349" alt="TFT THAI Flight Training"></div>
       <p class="w-kicker">NOW I KNOW ABP</p>
       <h1 class="w-title">Welcome on board<span class="th">ยินดีต้อนรับขึ้นเครื่อง</span></h1>
       <p class="w-scan">Scan for your boarding pass<span class="th">สแกน QR เพื่อทำบอร์ดดิ้งพาสของคุณ</span></p>
-      <section class="w-prize" aria-label="ของรางวัล">
+
+      <section class="w-prizes" id="prize-pens" aria-label="ของรางวัล">
+        <article class="w-prize-row">
+          <div class="prize-halo prize-halo-pens">
+            <picture>
+              <source srcset="assets/luckydraw/pens.webp" type="image/webp">
+              <img class="pens" src="assets/luckydraw/pens.png" alt="ปากกา exclusive THAI FLIGHT TRAINING" onerror="this.style.visibility='hidden'">
+            </picture>
+          </div>
+          <p class="w-prize-text">
+            Exclusive pens × 5
+            <b>THAI FLIGHT TRAINING</b>
+            <span class="th">ปากกาสุด exclusive 5 รางวัล</span>
+          </p>
+        </article>
+        <article class="w-prize-row">
+          <div class="prize-halo prize-halo-cap">
+            <picture>
+              <source srcset="assets/luckydraw/cap.webp" type="image/webp">
+              <img class="cap" src="assets/luckydraw/cap.png" alt="หมวก YOU ARE GOOD" onerror="this.style.visibility='hidden'">
+            </picture>
+          </div>
+          <p class="w-prize-text">
+            Win the cap × 1
+            <b>YOU ARE GOOD cap</b>
+            <span class="th">ลุ้นหมวกจากการร่วมกิจกรรม 1 ใบ</span>
+          </p>
+        </article>
+        <p class="w-prize-note">Drawn from boarding-pass seat numbers <span class="th">· จับจากเลขที่นั่งบนบอร์ดดิ้งพาส</span></p>
+      </section>
+
+      <section class="w-prize" id="prize-caps" hidden aria-label="ของรางวัล">
         <div class="cap-halo">
           <picture>
             <source srcset="assets/luckydraw/cap.webp" type="image/webp">
@@ -28,7 +59,7 @@
         <p class="w-prize-text">
           Win the
           <b>YOU ARE GOOD cap</b>
-          <span class="th">ลุ้นรับหมวก YOU ARE GOOD 3 ใบ<br>จับจากเลขที่นั่งบนบอร์ดดิ้งพาส</span>
+          <span class="th"><span id="prize-count">ลุ้นรับหมวก YOU ARE GOOD 3 ใบ</span><br>จับจากเลขที่นั่งบนบอร์ดดิ้งพาส</span>
         </p>
       </section>
     </section>

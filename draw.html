@@ -10,28 +10,39 @@
   <link rel="icon" href="assets/tft-logo.png" type="image/png">
   <link rel="stylesheet" href="css/luckydraw.css">
 </head>
-<body class="ld">
+<body class="ld mode-pens round-pen">
   <main class="screen">
     <header class="bar">
       <div class="logo-chip"><img src="assets/tft-logo.png" width="900" height="349" alt="TFT"></div>
-      <h1>Lucky draw<span class="th">จับรางวัลหมวก YOU ARE GOOD</span></h1>
+      <h1>Lucky draw<span class="th" id="page-sub">จับรางวัลปากกา exclusive และหมวก YOU ARE GOOD</span></h1>
       <div class="spacer"></div>
       <div class="round-tag" id="round">รอบ –</div>
       <a class="btn small" href="counter.html">← หน้านับผู้โดยสาร</a>
+      <p class="hat-mode" id="mode-badge">โหมด ปากกา 5 + หมวก 1</p>
+      <button class="gear" id="gear" type="button" aria-label="ตั้งค่า" title="ตั้งค่า" aria-expanded="false" aria-controls="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
     </header>
     <p class="offline" id="offline" hidden>ติดต่อระบบไม่ได้ ลองอีกครั้ง</p>
 
     <section class="d-stage">
+      <p class="d-stage-round" id="stage-label">รอบที่ 1 จาก 2 · ปากกา exclusive</p>
       <p class="d-pool">ที่นั่งที่ลุ้นได้ <b id="pool">0</b> ที่นั่ง · seats in the draw</p>
       <div class="d-slot" id="slot"><div class="d-seat" id="seat">– –</div></div>
       <div class="d-actions">
         <button class="btn gold" id="spin" type="button" disabled>สุ่มผู้โชคดี · Draw</button>
+        <button class="btn" id="to-cap" type="button" hidden>ไปรอบหมวก · Cap round →</button>
+        <button class="btn" id="to-pen" type="button" hidden>← กลับรอบปากกา</button>
       </div>
       <p class="d-hint">ผู้โชคดีโชว์บอร์ดดิ้งพาสในมือถือหรือรูปที่ดาวน์โหลดไว้<br>เลขที่นั่งต้องตรงกับบนจอ · Show your pass, the seat must match</p>
     </section>
 
     <section class="d-winners" id="winners">
-      <h2>ผู้โชคดี 3 ท่าน · 3 winners</h2>
+      <h2 id="hats-title">ปากกา exclusive · 5 รางวัล</h2>
+      <div class="pen-summary" id="pen-summary" hidden>
+        <p>ผู้ได้ปากกาแล้ว · Pens awarded</p>
+        <div class="pen-chips" id="pen-chips"></div>
+      </div>
     </section>
 
     <footer class="foot">
@@ -43,10 +54,10 @@
 
   <template id="win-tpl">
     <article class="win">
-      <div class="cap-halo">
+      <div class="cap-halo prize-art">
         <picture>
-          <source srcset="assets/luckydraw/cap.webp" type="image/webp">
-          <img class="cap" src="assets/luckydraw/cap.png" alt="หมวก YOU ARE GOOD" onerror="this.style.visibility='hidden'">
+          <source class="prize-webp" srcset="assets/luckydraw/cap.webp" type="image/webp">
+          <img class="prize-img cap" src="assets/luckydraw/cap.png" alt="หมวก YOU ARE GOOD" onerror="this.style.visibility='hidden'">
         </picture>
       </div>
       <div class="meta">
@@ -57,6 +68,19 @@
       <button class="btn small absent" type="button" title="ผู้โชคดีไม่อยู่ในห้อง สุ่มใบนี้ใหม่">ไม่อยู่ · สุ่มใหม่</button>
     </article>
   </template>
+
+  <div class="settings" id="settings" hidden>
+    <div class="settings-head">
+      <h2>ตั้งค่าการจับรางวัล</h2>
+      <button class="settings-x" id="settings-close" type="button" aria-label="ปิด">×</button>
+    </div>
+    <p class="settings-label">แบบของรางวัล</p>
+    <div class="hat-toggle mode-toggle" role="radiogroup" aria-label="แบบของรางวัล">
+      <button type="button" class="hat-opt on" data-mode="pens" aria-pressed="true">ปากกา 5 + หมวก 1<span>ค่าเริ่มต้น</span></button>
+      <button type="button" class="hat-opt" data-mode="caps3" aria-pressed="false">แบบเดิม: หมวก 3 ใบ<span>โหมดเดิม</span></button>
+    </div>
+    <p class="settings-note">ค่าที่เลือกจะจำไว้ในเครื่องนี้ · หรือเปิดหน้าด้วย ?mode=pens หรือ ?mode=caps3<br>โหมดหมวก 1 ใบยังเปิดได้ด้วย ?mode=caps1</p>
+  </div>
 
   <div class="pin-gate" id="pin-gate" hidden>
     <form class="pin-card" id="pin-form">
